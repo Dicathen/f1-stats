@@ -7,6 +7,7 @@
 		CardTitle
 	} from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
+	import { formatDate } from '$lib/utils/dates';
 	import { getTeamColor } from '$lib/utils/team-colors';
 	import type { Race } from '$lib/api/jolpica';
 	import type { PageData } from './$types';
@@ -104,11 +105,7 @@
 							<h3 class="mb-1 font-semibold">{race.raceName}</h3>
 							<p class="text-muted-foreground mb-2 text-sm">{race.Circuit.circuitName}</p>
 							<p class="text-muted-foreground mb-3 text-xs">
-								{new Date(race.date).toLocaleDateString('en-US', {
-									month: 'short',
-									day: 'numeric',
-									year: 'numeric'
-								})}
+								{formatDate(race.date)}
 							</p>
 							{#if race.Results && race.Results[0]}
 								<div class="flex items-center gap-2">

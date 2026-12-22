@@ -15,17 +15,11 @@ export interface RequestOptions {
 
 export class ApiError extends Error {
 	readonly status?: number;
-	/** Seconds to wait, when the API sent a Retry-After header with a 429. */
-	readonly retryAfter?: number;
 
-	constructor(
-		message: string,
-		options: { status?: number; retryAfter?: number; cause?: unknown } = {}
-	) {
+	constructor(message: string, options: { status?: number; cause?: unknown } = {}) {
 		super(message, { cause: options.cause });
 		this.name = 'ApiError';
 		this.status = options.status;
-		this.retryAfter = options.retryAfter;
 	}
 
 	/** jolpica rate-limits aggressively; callers surface this differently. */
@@ -97,13 +91,14 @@ async function fetchUncached<T>(endpoint: string, options: RequestOptions): Prom
 	}
 
 	if (!response.ok) {
-		const retryAfterHeader = response.headers.get('retry-after');
-		const retryAfter = retryAfterHeader ? Number(retryAfterHeader) : undefined;
+		// Do not read response headers here: during server rendering SvelteKit
+		// throws on any not allowed by `filterSerializedResponseHeaders`, which
+		// would turn a rate limit into a 500.
 		throw new ApiError(
 			response.status === 429
 				? 'The F1 API rate limit was hit. Please try again shortly.'
 				: `The F1 API returned ${response.status} for ${endpoint}`,
-			{ status: response.status, retryAfter: Number.isFinite(retryAfter) ? retryAfter : undefined }
+			{ status: response.status }
 		);
 	}
 
@@ -149,6 +144,12 @@ export interface Standing {
 	Constructors: Array<{ constructorId: string; name: string }>;
 }
 
+/** A session's start; `time` is UTC and missing until it has been announced. */
+export interface SessionStart {
+	date: string;
+	time?: string;
+}
+
 export interface Race {
 	season: string;
 	round: string;
@@ -163,6 +164,14 @@ export interface Race {
 	};
 	date: string;
 	time?: string;
+	// Weekend sessions, present on the season schedule but not on results.
+	FirstPractice?: SessionStart;
+	SecondPractice?: SessionStart;
+	ThirdPractice?: SessionStart;
+	SprintShootout?: SessionStart;
+	SprintQualifying?: SessionStart;
+	Sprint?: SessionStart;
+	Qualifying?: SessionStart;
 	Results?: Array<{
 		position: string;
 		points: string;
@@ -212,9 +221,41 @@ export interface DriverStats {
 	totalPoints: number;
 }
 
-// Get current season driver standings
+export interface CurrentSeason {
+	season: number;
+	/** The season's schedule, so callers need not request it again. */
+	races: Race[];
+	/** Whether the first race has started. */
+	started: boolean;
+}
+
+/**
+ * The newest season with a published schedule.
+ *
+ * The API's own `current` is just today's calendar year. Between 1 January and
+ * the new schedule being added that year is empty, and `current/last/...`
+ * returns 404 -- so the season is resolved here and always requested by number.
+ */
+export async function getCurrentSeason(
+	options: RequestOptions = {},
+	now: Date = new Date()
+): Promise<CurrentSeason> {
+	let season = now.getUTCFullYear();
+	let races = await getRaces(season, options);
+	if (races.length === 0) {
+		season -= 1;
+		races = await getRaces(season, options);
+	}
+
+	const first = races[0];
+	const started =
+		first !== undefined && new Date(`${first.date}T${first.time ?? '00:00:00Z'}`) <= now;
+	return { season, races, started };
+}
+
+// Get driver standings for a season
 export async function getDriverStandings(
-	season: string | number = 'current',
+	season: string | number,
 	round: string | number = 'last',
 	options: RequestOptions = {}
 ) {
@@ -231,10 +272,7 @@ export async function getDriverStandings(
 }
 
 // Get all drivers for a season
-export async function getDrivers(
-	season: string | number = 'current',
-	options: RequestOptions = {}
-) {
+export async function getDrivers(season: string | number, options: RequestOptions = {}) {
 	const cacheKey = buildCacheKey('drivers', season.toString());
 	const data = await fetchWithCache(`/${season}/drivers.json?limit=100`, cacheKey, options);
 
@@ -254,10 +292,10 @@ export async function getDriver(driverId: string, options: RequestOptions = {}) 
 	return drivers[0];
 }
 
-// Get driver results for current/recent season
+// Get a driver's results for a season
 export async function getDriverResults(
 	driverId: string,
-	season: string | number = 'current',
+	season: string | number,
 	options: RequestOptions = {}
 ) {
 	const cacheKey = buildCacheKey('driver_results', driverId, season.toString());
@@ -270,7 +308,7 @@ export async function getDriverResults(
 	return extractErgastList<Race>(data, ['RaceTable', 'Races']);
 }
 
-export async function getRaces(season: string | number = 'current', options: RequestOptions = {}) {
+export async function getRaces(season: string | number, options: RequestOptions = {}) {
 	const cacheKey = buildCacheKey('races', season.toString());
 	const data = await fetchWithCache(`/${season}.json?limit=100`, cacheKey, options);
 
@@ -280,10 +318,7 @@ export async function getRaces(season: string | number = 'current', options: Req
 // The season schedule endpoint never includes `Results`, so winners have to
 // come from the position-filtered endpoint. Filtering to P1 keeps this to a
 // single request per season instead of one per round.
-export async function getSeasonWinners(
-	season: string | number = 'current',
-	options: RequestOptions = {}
-) {
+export async function getSeasonWinners(season: string | number, options: RequestOptions = {}) {
 	const cacheKey = buildCacheKey('season_winners', season.toString());
 	const data = await fetchWithCache(`/${season}/results/1.json?limit=100`, cacheKey, options);
 
@@ -291,12 +326,14 @@ export async function getSeasonWinners(
 }
 
 // Season schedule with each completed round's winner merged in, for list views.
+// Pass `schedule` when it is already loaded, to save requesting it twice.
 export async function getRacesWithWinners(
-	season: string | number = 'current',
-	options: RequestOptions = {}
+	season: string | number,
+	options: RequestOptions = {},
+	schedule?: Race[]
 ): Promise<Race[]> {
 	const [races, winners] = await Promise.all([
-		getRaces(season, options),
+		schedule ?? getRaces(season, options),
 		getSeasonWinners(season, options)
 	]);
 
@@ -326,6 +363,16 @@ export async function getRaceResults(
 	return races[0];
 }
 
+// Schedule entry for one round, which exists before the race has any results.
+export async function getScheduledRace(
+	season: string | number,
+	round: string | number,
+	options: RequestOptions = {}
+): Promise<Race | undefined> {
+	const races = await getRaces(season, options);
+	return races.find((race) => Number(race.round) === Number(round));
+}
+
 // Get lap times for a specific driver in a race
 export async function getDriverLapTimes(
 	season: string | number,
@@ -342,6 +389,14 @@ export async function getDriverLapTimes(
 	);
 	const laps = extractErgastList<Lap>(data, ['RaceTable', 'Races', '0', 'Laps']);
 	return laps.flatMap((lap) => lap.Timings ?? []);
+}
+
+/**
+ * Whether a result status means the car reached the flag. Lapped cars are
+ * reported as "Lapped" in recent seasons but "+1 Lap", "+2 Laps"... in older ones.
+ */
+export function isFinisher(status: string): boolean {
+	return status === 'Finished' || status === 'Lapped' || /^\+\d+ Laps?$/.test(status);
 }
 
 export function calculateDriverStats(races: Race[]): DriverStats {
@@ -378,9 +433,10 @@ export function lapTimeToSeconds(timeStr: string): number {
 
 export async function getDriverCurrentStats(
 	driverId: string,
+	{ season, started }: Pick<CurrentSeason, 'season' | 'started'>,
 	options: RequestOptions = {}
 ): Promise<SeasonStats> {
-	const cacheKey = buildCacheKey('driver_current_stats', driverId);
+	const cacheKey = buildCacheKey('driver_stats', driverId, season);
 	const cached = getFromCache<SeasonStats>(cacheKey);
 	if (cached) {
 		return cached;
@@ -389,22 +445,26 @@ export async function getDriverCurrentStats(
 	// These two requests are independent; awaiting them in series doubled the
 	// time to first paint on a driver page.
 	const [results, standings] = await Promise.all([
-		getDriverResults(driverId, 'current', options),
-		getDriverStandings('current', 'last', options)
+		getDriverResults(driverId, season, options),
+		getDriverStandings(season, 'last', options)
 	]);
 
 	const stats = calculateDriverStats(results);
 	const driverStanding = standings.find((s: Standing) => s.Driver.driverId === driverId);
 
-	const currentYear = new Date().getFullYear();
+	// No results means different things before and after the season opener: old
+	// race pages link to drivers who have since left the sport.
+	const emptyNote = started
+		? `No races in the ${season} season`
+		: `Pre-season for ${season}: No races completed yet.`;
+
 	const seasonStats: SeasonStats = {
 		...stats,
 		totalRaces: results.length,
 		championshipPosition: driverStanding?.position ?? 'N/A',
 		championshipPoints: driverStanding?.points ?? '0',
-		season: currentYear,
-		note:
-			results.length === 0 ? `Pre-season for ${currentYear}: No races completed yet.` : undefined
+		season,
+		note: results.length === 0 ? emptyNote : undefined
 	};
 
 	saveToCache(cacheKey, seasonStats);

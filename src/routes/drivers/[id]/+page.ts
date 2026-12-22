@@ -1,5 +1,10 @@
 import { error } from '@sveltejs/kit';
-import { getDriver, getDriverResults, getDriverCurrentStats } from '$lib/api/jolpica';
+import {
+	getCurrentSeason,
+	getDriver,
+	getDriverCurrentStats,
+	getDriverResults
+} from '$lib/api/jolpica';
 import { getDriverPhoto } from '$lib/api/wikipedia';
 import { toHttpError } from '$lib/api/errors';
 import type { PageLoad } from './$types';
@@ -9,10 +14,11 @@ export const load: PageLoad = async ({ params, fetch }) => {
 	if (!driverId) error(404, 'Driver not found');
 
 	try {
+		const current = await getCurrentSeason({ fetch });
 		const [driver, results, stats] = await Promise.all([
 			getDriver(driverId, { fetch }),
-			getDriverResults(driverId, 'current', { fetch }),
-			getDriverCurrentStats(driverId, { fetch })
+			getDriverResults(driverId, current.season, { fetch }),
+			getDriverCurrentStats(driverId, current, { fetch })
 		]);
 
 		if (!driver) error(404, `No driver found for "${driverId}"`);

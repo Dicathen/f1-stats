@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { getRaceResults } from '$lib/api/jolpica';
+import { getRaceResults, getScheduledRace } from '$lib/api/jolpica';
 import { toHttpError } from '$lib/api/errors';
 import type { PageLoad } from './$types';
 
@@ -13,8 +13,12 @@ export const load: PageLoad = async ({ params, fetch }) => {
 	const [, season, round] = match;
 
 	try {
-		const race = await getRaceResults(season, round, { fetch });
-		if (!race) error(404, `No results for round ${round} of ${season}`);
+		// A round has no results entry until it has been run, so fall back to the
+		// schedule; the race list links to upcoming rounds too.
+		const race =
+			(await getRaceResults(season, round, { fetch })) ??
+			(await getScheduledRace(season, round, { fetch }));
+		if (!race) error(404, `There is no round ${round} in the ${season} season`);
 
 		return { race, season, round };
 	} catch (cause) {

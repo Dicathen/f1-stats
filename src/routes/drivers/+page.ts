@@ -1,4 +1,10 @@
-import { getDrivers, getDriverStandings, type Driver, type Standing } from '$lib/api/jolpica';
+import {
+	getCurrentSeason,
+	getDrivers,
+	getDriverStandings,
+	type Driver,
+	type Standing
+} from '$lib/api/jolpica';
 import { toHttpError } from '$lib/api/errors';
 import type { PageLoad } from './$types';
 
@@ -6,9 +12,10 @@ export type DriverWithStanding = Driver & { stats?: Standing };
 
 export const load: PageLoad = async ({ fetch }) => {
 	try {
+		const { season } = await getCurrentSeason({ fetch });
 		const [allDrivers, standings] = await Promise.all([
-			getDrivers('current', { fetch }),
-			getDriverStandings('current', 'last', { fetch })
+			getDrivers(season, { fetch }),
+			getDriverStandings(season, 'last', { fetch })
 		]);
 
 		const standingByDriver = new Map(standings.map((s) => [s.Driver.driverId, s]));
