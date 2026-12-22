@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { getRaceResults, getScheduledRace } from '$lib/api/jolpica';
-import { toHttpError } from '$lib/api/errors';
+import { getRaceResults, getScheduledRace } from '#lib/api/jolpica.ts';
+import { toHttpError } from '#lib/api/errors.ts';
 import type { PageLoad } from './$types';
 
 /** Race ids are "<season>-<round>", e.g. "2024-1". */

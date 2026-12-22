@@ -5,9 +5,9 @@
 		CardDescription,
 		CardHeader,
 		CardTitle
-	} from '$lib/components/ui/card';
-	import { Badge } from '$lib/components/ui/badge';
-	import { getTeamColor } from '$lib/utils/team-colors';
+	} from '#lib/components/ui/card/index.ts';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { getTeamColor } from '#lib/utils/team-colors.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

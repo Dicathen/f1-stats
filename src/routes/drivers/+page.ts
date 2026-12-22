@@ -4,8 +4,8 @@ import {
 	getDriverStandings,
 	type Driver,
 	type Standing
-} from '$lib/api/jolpica';
-import { toHttpError } from '$lib/api/errors';
+} from '#lib/api/jolpica.ts';
+import { toHttpError } from '#lib/api/errors.ts';
 import type { PageLoad } from './$types';
 
 export type DriverWithStanding = Driver & { stats?: Standing };

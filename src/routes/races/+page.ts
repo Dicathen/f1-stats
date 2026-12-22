@@ -1,5 +1,5 @@
-import { getCurrentSeason, getRacesWithWinners } from '$lib/api/jolpica';
-import { toHttpError } from '$lib/api/errors';
+import { getCurrentSeason, getRacesWithWinners } from '#lib/api/jolpica.ts';
+import { toHttpError } from '#lib/api/errors.ts';
 import type { PageLoad } from './$types';
 
 const EARLIEST_SEASON = 2020;

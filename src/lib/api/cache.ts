@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 const CACHE_PREFIX = 'f1_cache_';
 const CACHE_DURATION = 1000 * 60 * 60; // 1 hour

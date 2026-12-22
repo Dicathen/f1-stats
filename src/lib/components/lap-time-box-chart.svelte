@@ -5,7 +5,7 @@
 		CardDescription,
 		CardHeader,
 		CardTitle
-	} from '$lib/components/ui/card';
+	} from '#lib/components/ui/card/index.ts';
 
 	interface LapTimeData {
 		driver: string;

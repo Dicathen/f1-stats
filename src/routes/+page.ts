@@ -1,5 +1,5 @@
-import { getCurrentSeason, getDriverStandings, getRacesWithWinners } from '$lib/api/jolpica';
-import { toHttpError } from '$lib/api/errors';
+import { getCurrentSeason, getDriverStandings, getRacesWithWinners } from '#lib/api/jolpica.ts';
+import { toHttpError } from '#lib/api/errors.ts';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ fetch }) => {

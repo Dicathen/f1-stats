@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getTrackOutline } from '$lib/utils/circuits';
+	import { getTrackOutline } from '#lib/utils/circuits.ts';
 
 	let {
 		circuitId,

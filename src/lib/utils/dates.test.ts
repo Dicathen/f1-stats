@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { Race } from '$lib/api/jolpica';
+import type { Race } from '#lib/api/jolpica.ts';
 import { formatDate, weekendSessions } from './dates';
 
 beforeAll(() => {

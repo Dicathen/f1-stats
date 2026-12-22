@@ -5,15 +5,15 @@
 		CardDescription,
 		CardHeader,
 		CardTitle
-	} from '$lib/components/ui/card';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import LapTimeBoxChart from '$lib/components/lap-time-box-chart.svelte';
-	import LapTimeLineChart from '$lib/components/lap-time-line-chart.svelte';
-	import TrackMap from '$lib/components/track-map.svelte';
-	import { getDriverLapTimes, isFinisher, lapTimeToSeconds } from '$lib/api/jolpica';
-	import { formatDate, weekendSessions } from '$lib/utils/dates';
-	import { getSeriesStyles, getTeamColor } from '$lib/utils/team-colors';
+	} from '#lib/components/ui/card/index.ts';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import LapTimeBoxChart from '#lib/components/lap-time-box-chart.svelte';
+	import LapTimeLineChart from '#lib/components/lap-time-line-chart.svelte';
+	import TrackMap from '#lib/components/track-map.svelte';
+	import { getDriverLapTimes, isFinisher, lapTimeToSeconds } from '#lib/api/jolpica.ts';
+	import { formatDate, weekendSessions } from '#lib/utils/dates.ts';
+	import { getSeriesStyles, getTeamColor } from '#lib/utils/team-colors.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

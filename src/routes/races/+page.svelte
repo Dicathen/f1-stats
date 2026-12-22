@@ -5,11 +5,11 @@
 		CardDescription,
 		CardHeader,
 		CardTitle
-	} from '$lib/components/ui/card';
-	import { Badge } from '$lib/components/ui/badge';
-	import { formatDate } from '$lib/utils/dates';
-	import { getTeamColor } from '$lib/utils/team-colors';
-	import type { Race } from '$lib/api/jolpica';
+	} from '#lib/components/ui/card/index.ts';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { formatDate } from '#lib/utils/dates.ts';
+	import { getTeamColor } from '#lib/utils/team-colors.ts';
+	import type { Race } from '#lib/api/jolpica.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

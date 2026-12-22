@@ -4,9 +4,9 @@ import {
 	getDriver,
 	getDriverCurrentStats,
 	getDriverResults
-} from '$lib/api/jolpica';
-import { getDriverPhoto } from '$lib/api/wikipedia';
-import { toHttpError } from '$lib/api/errors';
+} from '#lib/api/jolpica.ts';
+import { getDriverPhoto } from '#lib/api/wikipedia.ts';
+import { toHttpError } from '#lib/api/errors.ts';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ params, fetch }) => {

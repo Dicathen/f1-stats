@@ -1,4 +1,4 @@
-import type { Race, SessionStart } from '$lib/api/jolpica';
+import type { Race, SessionStart } from '#lib/api/jolpica.ts';
 
 /**
  * Formats an API date such as "2026-03-08". A bare date parses as midnight UTC,

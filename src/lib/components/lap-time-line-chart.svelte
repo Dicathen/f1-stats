@@ -15,7 +15,7 @@
 		CardHeader,
 		CardTitle,
 		CardDescription
-	} from '$lib/components/ui/card';
+	} from '#lib/components/ui/card/index.ts';
 
 	Chart.register(
 		LineController,

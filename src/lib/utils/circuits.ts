@@ -1,4 +1,4 @@
-import data from '$lib/data/circuits.json';
+import data from '#lib/data/circuits.json';
 
 export interface TrackOutline {
 	/** SVG path data, drawn inside `viewBox`. */
