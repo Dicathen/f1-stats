@@ -15,7 +15,7 @@
 		CardHeader,
 		CardTitle,
 		CardDescription
-	} from '$lib/components/ui/card';
+	} from '#lib/components/ui/card/index.ts';
 
 	Chart.register(
 		LineController,
@@ -31,6 +31,8 @@
 		driver: string;
 		lapTimes: number[];
 		color: string;
+		/** Tells apart drivers whose colours are close, such as teammates. */
+		dashed: boolean;
 	}
 
 	let { data }: { data: LapTimeData[] } = $props();
@@ -57,7 +59,9 @@
 		if (all.length === 0) return undefined;
 		const q1 = quantile(all, 0.25);
 		const q3 = quantile(all, 0.75);
-		return q3 + 1.5 * (q3 - q1);
+		const fence = Math.ceil(q3 + 1.5 * (q3 - q1));
+		// With nothing to cut off, let Chart.js fit the axis to the data.
+		return all[all.length - 1] > fence ? fence : undefined;
 	});
 
 	const clippedLaps = $derived(
@@ -82,6 +86,7 @@
 					data: [...driver.lapTimes],
 					borderColor: driver.color,
 					backgroundColor: driver.color,
+					borderDash: driver.dashed ? [6, 4] : [],
 					tension: 0.3,
 					pointRadius: 2,
 					pointHoverRadius: 5,
@@ -94,7 +99,8 @@
 				interaction: { mode: 'index', intersect: false },
 				scales: {
 					y: {
-						suggestedMax: axisMax,
+						// Not `suggestedMax`, which can only extend the axis.
+						max: axisMax,
 						title: { display: true, text: 'Lap Time (s)' }
 					},
 					x: {

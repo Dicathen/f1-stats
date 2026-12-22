@@ -5,10 +5,11 @@
 		CardDescription,
 		CardHeader,
 		CardTitle
-	} from '$lib/components/ui/card';
-	import { Badge } from '$lib/components/ui/badge';
-	import { getTeamColor } from '$lib/utils/team-colors';
-	import type { Race } from '$lib/api/jolpica';
+	} from '#lib/components/ui/card/index.ts';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { formatDate } from '#lib/utils/dates.ts';
+	import { getTeamColor } from '#lib/utils/team-colors.ts';
+	import type { Race } from '#lib/api/jolpica.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -52,7 +53,7 @@
 					>
 						<p class="mb-1 text-2xl font-bold">{season}</p>
 						<p class="text-xs {isActive ? 'text-primary-foreground/70' : 'text-muted-foreground'}">
-							{season === data.currentYear ? 'Current' : 'Historic'}
+							{season === data.currentSeason ? 'Current' : 'Historic'}
 						</p>
 					</a>
 				{/each}
@@ -64,7 +65,7 @@
 	<div>
 		<div class="mb-4 flex items-center gap-3">
 			<h2 class="text-2xl font-bold">{data.season} Season</h2>
-			{#if data.season === data.currentYear}
+			{#if data.season === data.currentSeason}
 				<Badge>Current</Badge>
 			{/if}
 		</div>
@@ -99,11 +100,7 @@
 									{/if}
 									<div class="text-right">
 										<p class="text-muted-foreground text-sm">
-											{new Date(race.date).toLocaleDateString('en-US', {
-												month: 'short',
-												day: 'numeric',
-												year: 'numeric'
-											})}
+											{formatDate(race.date)}
 										</p>
 									</div>
 								</div>

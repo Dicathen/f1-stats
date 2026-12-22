@@ -5,9 +5,10 @@
 		CardDescription,
 		CardHeader,
 		CardTitle
-	} from '$lib/components/ui/card';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
+	} from '#lib/components/ui/card/index.ts';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { formatDate } from '#lib/utils/dates.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -16,7 +17,6 @@
 	const seasonStats = $derived(data.stats);
 	const recentResults = $derived(data.recentResults);
 	const photo = $derived(data.photo);
-	const currentYear = new Date().getFullYear();
 
 	// The API still returns plain-http Wikipedia links.
 	const wikipediaUrl = $derived(driver.url?.replace(/^http:\/\//, 'https://'));
@@ -26,7 +26,7 @@
 	<title>{driver.givenName} {driver.familyName} · F1 Stats</title>
 	<meta
 		name="description"
-		content="{driver.givenName} {driver.familyName} ({driver.nationality}) — {currentYear} Formula 1 season wins, podiums, poles and championship position."
+		content="{driver.givenName} {driver.familyName} ({driver.nationality}) — {seasonStats.season} Formula 1 season wins, podiums, poles and championship position."
 	/>
 </svelte:head>
 
@@ -102,9 +102,9 @@
 					</div>
 					{#if seasonStats.championshipPosition !== 'N/A'}
 						<Badge class="bg-primary text-primary-foreground">
-							P{seasonStats.championshipPosition} in {currentYear} Championship
+							P{seasonStats.championshipPosition} in {seasonStats.season} Championship
 						</Badge>
-					{:else}
+					{:else if seasonStats.note}
 						<Badge class="bg-primary text-primary-foreground">
 							{seasonStats.note}
 						</Badge>
@@ -112,11 +112,11 @@
 				</div>
 				<p class="text-balance">
 					{#if seasonStats.wins > 0}
-						In the {currentYear} season, {driver.familyName} has achieved {seasonStats.wins}
+						In the {seasonStats.season} season, {driver.familyName} has achieved {seasonStats.wins}
 						{seasonStats.wins === 1 ? 'win' : 'wins'} and {seasonStats.podiums}
 						{seasonStats.podiums === 1 ? 'podium' : 'podiums'}.
 					{:else if seasonStats.totalRaces > 0}
-						{driver.familyName} is competing in the {currentYear} Formula 1 season with {seasonStats.championshipPoints}
+						{driver.familyName} is competing in the {seasonStats.season} Formula 1 season with {seasonStats.championshipPoints}
 						points earned.
 					{/if}
 				</p>
@@ -128,7 +128,7 @@
 	<div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
 		<Card>
 			<CardHeader class="pb-2">
-				<CardDescription>{currentYear} Wins</CardDescription>
+				<CardDescription>{seasonStats.season} Wins</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<p class="text-3xl font-bold text-primary">{seasonStats.wins}</p>
@@ -137,7 +137,7 @@
 
 		<Card>
 			<CardHeader class="pb-2">
-				<CardDescription>{currentYear} Podiums</CardDescription>
+				<CardDescription>{seasonStats.season} Podiums</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<p class="text-3xl font-bold">{seasonStats.podiums}</p>
@@ -146,7 +146,7 @@
 
 		<Card>
 			<CardHeader class="pb-2">
-				<CardDescription>{currentYear} Pole Positions</CardDescription>
+				<CardDescription>{seasonStats.season} Pole Positions</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<p class="text-3xl font-bold">{seasonStats.poles}</p>
@@ -155,7 +155,7 @@
 
 		<Card>
 			<CardHeader class="pb-2">
-				<CardDescription>{currentYear} Season Points</CardDescription>
+				<CardDescription>{seasonStats.season} Season Points</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<p class="text-3xl font-bold">{seasonStats.championshipPoints}</p>
@@ -167,7 +167,7 @@
 	<div class="grid gap-4 md:grid-cols-2">
 		<Card>
 			<CardHeader class="pb-2">
-				<CardDescription>{currentYear} Fastest Laps</CardDescription>
+				<CardDescription>{seasonStats.season} Fastest Laps</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<p class="text-3xl font-bold">{seasonStats.fastestLaps}</p>
@@ -176,7 +176,7 @@
 
 		<Card>
 			<CardHeader class="pb-2">
-				<CardDescription>{currentYear} Races Completed</CardDescription>
+				<CardDescription>{seasonStats.season} Races Completed</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<p class="text-3xl font-bold">{seasonStats.totalRaces}</p>
@@ -198,11 +198,7 @@
 				<div>
 					<p class="text-sm text-muted-foreground mb-1">Date of Birth</p>
 					<p class="font-medium">
-						{new Date(driver.dateOfBirth).toLocaleDateString('en-US', {
-							year: 'numeric',
-							month: 'long',
-							day: 'numeric'
-						})}
+						{formatDate(driver.dateOfBirth, 'long')}
 					</p>
 				</div>
 				<div>
@@ -221,7 +217,7 @@
 	<Card>
 		<CardHeader>
 			<CardTitle>Recent Race Results</CardTitle>
-			<CardDescription>Latest performances in the {currentYear} season</CardDescription>
+			<CardDescription>Latest performances in the {seasonStats.season} season</CardDescription>
 		</CardHeader>
 		<CardContent>
 			{#if recentResults.length > 0}

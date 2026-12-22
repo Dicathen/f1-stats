@@ -1,12 +1,13 @@
-import { getDriverStandings, getRacesWithWinners } from '$lib/api/jolpica';
-import { toHttpError } from '$lib/api/errors';
+import { getCurrentSeason, getDriverStandings, getRacesWithWinners } from '#lib/api/jolpica.ts';
+import { toHttpError } from '#lib/api/errors.ts';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ fetch }) => {
 	try {
+		const current = await getCurrentSeason({ fetch });
 		const [standings, races] = await Promise.all([
-			getDriverStandings('current', 'last', { fetch }),
-			getRacesWithWinners('current', { fetch })
+			getDriverStandings(current.season, 'last', { fetch }),
+			getRacesWithWinners(current.season, { fetch }, current.races)
 		]);
 
 		const now = Date.now();
