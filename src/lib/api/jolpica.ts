@@ -180,6 +180,16 @@ export interface RaceResult {
 	};
 }
 
+/** Q2 and Q3 are missing for drivers knocked out before them. */
+export interface QualifyingResult {
+	position: string;
+	Driver: Driver;
+	Constructor: Team;
+	Q1?: string;
+	Q2?: string;
+	Q3?: string;
+}
+
 export interface Race {
 	season: string;
 	round: string;
@@ -203,6 +213,8 @@ export interface Race {
 	Sprint?: SessionStart;
 	Qualifying?: SessionStart;
 	Results?: RaceResult[];
+	SprintResults?: RaceResult[];
+	QualifyingResults?: QualifyingResult[];
 }
 
 // A single entry of a lap's `Timings` array. Note the API returns `driverId`
@@ -439,6 +451,32 @@ export async function getRaceResults(
 	const races = extractErgastList<Race>(data, ['RaceTable', 'Races']);
 
 	return races[0];
+}
+
+// Get qualifying results for a race weekend, in classified order
+export async function getQualifyingResults(
+	season: string | number,
+	round: string | number,
+	options: RequestOptions = {}
+): Promise<QualifyingResult[]> {
+	const cacheKey = buildCacheKey('qualifying_results', season.toString(), round.toString());
+	const data = await fetchWithCache(`/${season}/${round}/qualifying.json`, cacheKey, options);
+	const races = extractErgastList<Race>(data, ['RaceTable', 'Races']);
+
+	return races[0]?.QualifyingResults ?? [];
+}
+
+// Get sprint results; empty for weekends without a sprint
+export async function getSprintResults(
+	season: string | number,
+	round: string | number,
+	options: RequestOptions = {}
+): Promise<RaceResult[]> {
+	const cacheKey = buildCacheKey('sprint_results', season.toString(), round.toString());
+	const data = await fetchWithCache(`/${season}/${round}/sprint.json`, cacheKey, options);
+	const races = extractErgastList<Race>(data, ['RaceTable', 'Races']);
+
+	return races[0]?.SprintResults ?? [];
 }
 
 // Schedule entry for one round, which exists before the race has any results.

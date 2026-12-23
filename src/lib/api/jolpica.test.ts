@@ -4,6 +4,7 @@ import {
 	driversByConstructor,
 	getConstructorStandings,
 	getCurrentSeason,
+	getQualifyingResults,
 	getRaces,
 	isFinisher,
 	lapTimeToSeconds,
@@ -136,6 +137,13 @@ describe('withCurrentTeams', () => {
 			fetch
 		});
 		expect(lawson.team?.constructorId).toBe('rb');
+	});
+});
+
+describe('getQualifyingResults', () => {
+	it('is empty before qualifying has been held', async () => {
+		const fetch = async () => Response.json({ MRData: { RaceTable: { Races: [] } } });
+		expect(await getQualifyingResults(2027, 1, { fetch })).toEqual([]);
 	});
 });
 
