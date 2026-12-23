@@ -47,14 +47,14 @@
 							</div>
 							<CardTitle
 								class="group-hover:text-primary text-xl transition-colors"
-								style="color: {getTeamColor(driver.stats?.Constructors[0]?.name)}"
+								style="color: {getTeamColor(driver.stats?.team?.name)}"
 							>
 								{driver.givenName}
 								{driver.familyName}
 							</CardTitle>
 							<CardDescription>
-								{#if driver.stats?.Constructors[0]}
-									{driver.stats.Constructors[0].name} • {driver.nationality}
+								{#if driver.stats?.team}
+									{driver.stats.team.name} • {driver.nationality}
 								{:else}
 									{driver.nationality}
 								{/if}

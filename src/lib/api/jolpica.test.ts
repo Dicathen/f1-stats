@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
 	calculateDriverStats,
+	driversByConstructor,
+	getConstructorStandings,
 	getCurrentSeason,
+	getQualifyingResults,
 	getRaces,
 	isFinisher,
 	lapTimeToSeconds,
-	type Race
+	type Race,
+	type Standing,
+	withCurrentTeams
 } from './jolpica';
 
 /** A fetch that knows only the given seasons; any other year has no races. */
@@ -50,6 +55,95 @@ describe('request failures', () => {
 			name: 'ApiError',
 			isRateLimited: true
 		});
+	});
+});
+
+describe('getConstructorStandings', () => {
+	const respond = (StandingsLists: unknown[]) => async () =>
+		Response.json({ MRData: { StandingsTable: { StandingsLists } } });
+
+	it('returns the teams in the first standings list', async () => {
+		const teams = [{ position: '1', points: '736', Constructor: { name: 'Mercedes' } }];
+		const fetch = respond([{ ConstructorStandings: teams }]);
+		expect(await getConstructorStandings(2026, 'last', { fetch })).toEqual(teams);
+	});
+
+	it('is empty before the first race', async () => {
+		expect(await getConstructorStandings(2027, 'last', { fetch: respond([]) })).toEqual([]);
+	});
+});
+
+describe('driversByConstructor', () => {
+	it('keeps championship order and lists a driver under every team they raced for', () => {
+		const standing = (driverId: string, ...teams: string[]) =>
+			({
+				Driver: { driverId },
+				Constructors: teams.map((constructorId) => ({ constructorId }))
+			}) as Standing;
+		const teams = driversByConstructor([
+			standing('max_verstappen', 'red_bull'),
+			standing('lawson', 'rb', 'red_bull'),
+			standing('arvid_lindblad', 'rb')
+		]);
+		const ids = (team: string) => teams.get(team)?.map((driver) => driver.driverId);
+		expect(ids('red_bull')).toEqual(['max_verstappen', 'lawson']);
+		expect(ids('rb')).toEqual(['lawson', 'arvid_lindblad']);
+	});
+});
+
+describe('withCurrentTeams', () => {
+	const team = (constructorId: string) => ({ constructorId, name: constructorId });
+	const standing = (driverId: string, ...teams: string[]) =>
+		({ Driver: { driverId }, Constructors: teams.map(team) }) as Standing;
+
+	/** Resolves each driver's team, with the latest race's line-up as `lineup`. */
+	async function teams(standings: Standing[], lineup: Record<string, string>) {
+		let requests = 0;
+		const Results = Object.entries(lineup).map(([driverId, id]) => ({
+			Driver: { driverId },
+			Constructor: team(id)
+		}));
+		const fetch = async () => {
+			requests++;
+			return Response.json({ MRData: { RaceTable: { Races: [{ Results }] } } });
+		};
+		const resolved = await withCurrentTeams(standings, 2026, { fetch });
+		return { requests, teams: resolved.map((s) => s.team?.constructorId) };
+	}
+
+	it('uses the new team after a move', async () => {
+		const result = await teams([standing('lawson', 'red_bull', 'rb')], { lawson: 'rb' });
+		expect(result.teams).toEqual(['rb']);
+	});
+
+	it('uses the regular team after a one-off elsewhere', async () => {
+		const result = await teams([standing('lawson', 'rb', 'red_bull')], { lawson: 'rb' });
+		expect(result.teams).toEqual(['rb']);
+	});
+
+	it('uses the last team for a driver who missed the latest race', async () => {
+		const result = await teams([standing('bearman', 'ferrari', 'haas')], { hulkenberg: 'haas' });
+		expect(result.teams).toEqual(['haas']);
+	});
+
+	it('makes no request when nobody has moved', async () => {
+		const result = await teams([standing('norris', 'mclaren')], {});
+		expect(result).toEqual({ requests: 0, teams: ['mclaren'] });
+	});
+
+	it('still returns the standings when the latest race fails to load', async () => {
+		const fetch = async () => new Response(null, { status: 429 });
+		const [lawson] = await withCurrentTeams([standing('lawson', 'red_bull', 'rb')], 2026, {
+			fetch
+		});
+		expect(lawson.team?.constructorId).toBe('rb');
+	});
+});
+
+describe('getQualifyingResults', () => {
+	it('is empty before qualifying has been held', async () => {
+		const fetch = async () => Response.json({ MRData: { RaceTable: { Races: [] } } });
+		expect(await getQualifyingResults(2027, 1, { fetch })).toEqual([]);
 	});
 });
 

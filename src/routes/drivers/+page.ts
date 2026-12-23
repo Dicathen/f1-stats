@@ -2,13 +2,14 @@ import {
 	getCurrentSeason,
 	getDrivers,
 	getDriverStandings,
+	withCurrentTeams,
 	type Driver,
-	type Standing
+	type StandingWithTeam
 } from '#lib/api/jolpica.ts';
 import { toHttpError } from '#lib/api/errors.ts';
 import type { PageLoad } from './$types';
 
-export type DriverWithStanding = Driver & { stats?: Standing };
+export type DriverWithStanding = Driver & { stats?: StandingWithTeam };
 
 export const load: PageLoad = async ({ fetch }) => {
 	try {
@@ -18,7 +19,8 @@ export const load: PageLoad = async ({ fetch }) => {
 			getDriverStandings(season, 'last', { fetch })
 		]);
 
-		const standingByDriver = new Map(standings.map((s) => [s.Driver.driverId, s]));
+		const withTeams = await withCurrentTeams(standings, season, { fetch });
+		const standingByDriver = new Map(withTeams.map((s) => [s.Driver.driverId, s]));
 
 		const drivers: DriverWithStanding[] = allDrivers
 			.filter((driver) => driver.code)

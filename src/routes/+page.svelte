@@ -44,49 +44,93 @@
 		</div>
 	</div>
 
-	<!-- Current Season Standings -->
-	<Card>
-		<CardHeader>
-			<CardTitle>Current Season Standings</CardTitle>
-			<CardDescription>Latest driver championship standings</CardDescription>
-		</CardHeader>
-		<CardContent>
-			{#if data.standings.length > 0}
-				<div class="space-y-2">
-					{#each data.standings as standing (standing.Driver.driverId)}
-						<a
-							href="/drivers/{standing.Driver.driverId}"
-							class="bg-secondary/50 hover:bg-secondary flex items-center justify-between rounded-lg p-4 transition-colors"
-						>
-							<div class="flex items-center gap-4">
-								<div
-									class="bg-primary/20 text-primary flex h-8 w-8 items-center justify-center rounded-full font-bold"
-								>
-									{standing.position}
-								</div>
-								<div>
-									<p
-										class="font-semibold"
-										style="color: {getTeamColor(standing.Constructors[0]?.name)}"
+	<!-- Current season standings -->
+	<div class="grid gap-8 lg:grid-cols-2">
+		<Card>
+			<CardHeader>
+				<CardTitle>Drivers' Championship</CardTitle>
+				<CardDescription>Top five in the current season</CardDescription>
+			</CardHeader>
+			<CardContent>
+				{#if data.standings.length > 0}
+					<div class="space-y-2">
+						{#each data.standings as standing (standing.Driver.driverId)}
+							<a
+								href="/drivers/{standing.Driver.driverId}"
+								class="bg-secondary/50 hover:bg-secondary flex items-center justify-between rounded-lg p-4 transition-colors"
+							>
+								<div class="flex items-center gap-4">
+									<div
+										class="bg-primary/20 text-primary flex h-8 w-8 items-center justify-center rounded-full font-bold"
 									>
-										{standing.Driver.givenName}
-										{standing.Driver.familyName}
-									</p>
-									<p class="text-muted-foreground text-sm">{standing.Constructors[0]?.name}</p>
+										{standing.position}
+									</div>
+									<div>
+										<p class="font-semibold" style="color: {getTeamColor(standing.team?.name)}">
+											{standing.Driver.givenName}
+											{standing.Driver.familyName}
+										</p>
+										<p class="text-muted-foreground text-sm">{standing.team?.name}</p>
+									</div>
 								</div>
-							</div>
-							<div class="text-right">
-								<p class="text-lg font-bold">{standing.points}</p>
-								<p class="text-muted-foreground text-xs">points</p>
-							</div>
-						</a>
-					{/each}
-				</div>
-			{:else}
-				<p class="text-muted-foreground">No standings available</p>
-			{/if}
-		</CardContent>
-	</Card>
+								<div class="text-right">
+									<p class="text-lg font-bold">{standing.points}</p>
+									<p class="text-muted-foreground text-xs">points</p>
+								</div>
+							</a>
+						{/each}
+					</div>
+				{:else}
+					<p class="text-muted-foreground">No standings available</p>
+				{/if}
+			</CardContent>
+		</Card>
+
+		<Card>
+			<CardHeader>
+				<CardTitle>Constructors' Championship</CardTitle>
+				<CardDescription>
+					Top five in the current season ·
+					<a href="/constructors" class="text-primary hover:underline">all teams</a>
+				</CardDescription>
+			</CardHeader>
+			<CardContent>
+				{#if data.constructors.length > 0}
+					<ol class="space-y-2">
+						{#each data.constructors as standing (standing.Constructor.constructorId)}
+							<li class="bg-secondary/50 flex items-center justify-between rounded-lg p-4">
+								<div class="flex items-center gap-4">
+									<div
+										class="bg-primary/20 text-primary flex h-8 w-8 items-center justify-center rounded-full font-bold"
+									>
+										{standing.position}
+									</div>
+									<div>
+										<p
+											class="font-semibold"
+											style="color: {getTeamColor(standing.Constructor.name)}"
+										>
+											{standing.Constructor.name}
+										</p>
+										<p class="text-muted-foreground text-sm">
+											{standing.wins}
+											{standing.wins === '1' ? 'win' : 'wins'}
+										</p>
+									</div>
+								</div>
+								<div class="text-right">
+									<p class="text-lg font-bold">{standing.points}</p>
+									<p class="text-muted-foreground text-xs">points</p>
+								</div>
+							</li>
+						{/each}
+					</ol>
+				{:else}
+					<p class="text-muted-foreground">No standings available</p>
+				{/if}
+			</CardContent>
+		</Card>
+	</div>
 
 	<!-- Recent Races -->
 	<Card>

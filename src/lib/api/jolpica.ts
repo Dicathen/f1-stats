@@ -136,18 +136,58 @@ export interface Driver {
 	url?: string;
 }
 
+export interface Team {
+	constructorId: string;
+	name: string;
+}
+
 export interface Standing {
 	position: string;
 	points: string;
 	wins: string;
 	Driver: Driver;
-	Constructors: Array<{ constructorId: string; name: string }>;
+	/** Every team raced for this season, oldest first -- see `withCurrentTeams`. */
+	Constructors: Team[];
+}
+
+export type StandingWithTeam = Standing & { team?: Team };
+
+export interface ConstructorStanding {
+	position: string;
+	points: string;
+	wins: string;
+	Constructor: Team;
 }
 
 /** A session's start; `time` is UTC and missing until it has been announced. */
 export interface SessionStart {
 	date: string;
 	time?: string;
+}
+
+/** One car's result in a race or sprint. */
+export interface RaceResult {
+	position: string;
+	points: string;
+	Driver: Driver;
+	Constructor: Team;
+	Time?: { time: string };
+	status: string;
+	laps: string;
+	grid: string;
+	FastestLap?: {
+		rank?: string;
+	};
+}
+
+/** Q2 and Q3 are missing for drivers knocked out before them. */
+export interface QualifyingResult {
+	position: string;
+	Driver: Driver;
+	Constructor: Team;
+	Q1?: string;
+	Q2?: string;
+	Q3?: string;
 }
 
 export interface Race {
@@ -172,19 +212,9 @@ export interface Race {
 	SprintQualifying?: SessionStart;
 	Sprint?: SessionStart;
 	Qualifying?: SessionStart;
-	Results?: Array<{
-		position: string;
-		points: string;
-		Driver: Driver;
-		Constructor: { name: string };
-		Time?: { time: string };
-		status: string;
-		laps: string;
-		grid: string;
-		FastestLap?: {
-			rank: string;
-		};
-	}>;
+	Results?: RaceResult[];
+	SprintResults?: RaceResult[];
+	QualifyingResults?: QualifyingResult[];
 }
 
 // A single entry of a lap's `Timings` array. Note the API returns `driverId`
@@ -269,6 +299,66 @@ export async function getDriverStandings(
 		'DriverStandings'
 	]);
 	return standings;
+}
+
+/**
+ * Adds the team each driver races for now. The API lists a driver's teams in
+ * the order they joined, so after a mid-season move the first is the old one --
+ * and the last is wrong too for someone who stood in elsewhere and came back.
+ * The latest race settles it, and is only requested when somebody has moved.
+ */
+export async function withCurrentTeams(
+	standings: Standing[],
+	season: string | number,
+	options: RequestOptions = {}
+): Promise<StandingWithTeam[]> {
+	const moved = standings.some((standing) => standing.Constructors.length > 1);
+	// The team is a detail: if this fails, the standings are still worth showing.
+	const latest = moved
+		? await getRaceResults(season, 'last', options).catch(() => undefined)
+		: undefined;
+	const latestTeam = new Map(latest?.Results?.map((r) => [r.Driver.driverId, r.Constructor]));
+
+	return standings.map((standing) => ({
+		...standing,
+		team: latestTeam.get(standing.Driver.driverId) ?? standing.Constructors.at(-1)
+	}));
+}
+
+// Get constructor standings for a season
+export async function getConstructorStandings(
+	season: string | number,
+	round: string | number = 'last',
+	options: RequestOptions = {}
+) {
+	const cacheKey = buildCacheKey('constructor_standings', season.toString(), round.toString());
+	const data = await fetchWithCache(
+		`/${season}/${round}/constructorStandings.json`,
+		cacheKey,
+		options
+	);
+
+	return extractErgastList<ConstructorStanding>(data, [
+		'StandingsTable',
+		'StandingsLists',
+		'0',
+		'ConstructorStandings'
+	]);
+}
+
+/**
+ * Each team's drivers, keyed by constructorId, in championship order. A driver
+ * who raced for two teams appears under both, and their points cover the whole
+ * season, so those must not be shown as points scored for the team.
+ */
+export function driversByConstructor(standings: Standing[]): Map<string, Driver[]> {
+	const teams = new Map<string, Driver[]>();
+	for (const { Driver, Constructors } of standings) {
+		for (const { constructorId } of Constructors) {
+			teams.set(constructorId, [...(teams.get(constructorId) ?? []), Driver]);
+		}
+	}
+	return teams;
 }
 
 // Get all drivers for a season
@@ -361,6 +451,32 @@ export async function getRaceResults(
 	const races = extractErgastList<Race>(data, ['RaceTable', 'Races']);
 
 	return races[0];
+}
+
+// Get qualifying results for a race weekend, in classified order
+export async function getQualifyingResults(
+	season: string | number,
+	round: string | number,
+	options: RequestOptions = {}
+): Promise<QualifyingResult[]> {
+	const cacheKey = buildCacheKey('qualifying_results', season.toString(), round.toString());
+	const data = await fetchWithCache(`/${season}/${round}/qualifying.json`, cacheKey, options);
+	const races = extractErgastList<Race>(data, ['RaceTable', 'Races']);
+
+	return races[0]?.QualifyingResults ?? [];
+}
+
+// Get sprint results; empty for weekends without a sprint
+export async function getSprintResults(
+	season: string | number,
+	round: string | number,
+	options: RequestOptions = {}
+): Promise<RaceResult[]> {
+	const cacheKey = buildCacheKey('sprint_results', season.toString(), round.toString());
+	const data = await fetchWithCache(`/${season}/${round}/sprint.json`, cacheKey, options);
+	const races = extractErgastList<Race>(data, ['RaceTable', 'Races']);
+
+	return races[0]?.SprintResults ?? [];
 }
 
 // Schedule entry for one round, which exists before the race has any results.
