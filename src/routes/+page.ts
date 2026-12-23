@@ -2,7 +2,8 @@ import {
 	getConstructorStandings,
 	getCurrentSeason,
 	getDriverStandings,
-	getRacesWithWinners
+	getRacesWithWinners,
+	withCurrentTeams
 } from '#lib/api/jolpica.ts';
 import { toHttpError } from '#lib/api/errors.ts';
 import type { PageLoad } from './$types';
@@ -22,7 +23,7 @@ export const load: PageLoad = async ({ fetch }) => {
 		);
 
 		return {
-			standings: standings.slice(0, 5),
+			standings: await withCurrentTeams(standings.slice(0, 5), current.season, { fetch }),
 			constructors: constructors.slice(0, 5),
 			recentRaces: completed.slice(-3).reverse()
 		};

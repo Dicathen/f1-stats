@@ -66,14 +66,11 @@
 										{standing.position}
 									</div>
 									<div>
-										<p
-											class="font-semibold"
-											style="color: {getTeamColor(standing.Constructors[0]?.name)}"
-										>
+										<p class="font-semibold" style="color: {getTeamColor(standing.team?.name)}">
 											{standing.Driver.givenName}
 											{standing.Driver.familyName}
 										</p>
-										<p class="text-muted-foreground text-sm">{standing.Constructors[0]?.name}</p>
+										<p class="text-muted-foreground text-sm">{standing.team?.name}</p>
 									</div>
 								</div>
 								<div class="text-right">

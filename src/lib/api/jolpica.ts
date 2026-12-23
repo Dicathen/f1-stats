@@ -146,8 +146,11 @@ export interface Standing {
 	points: string;
 	wins: string;
 	Driver: Driver;
+	/** Every team raced for this season, oldest first -- see `withCurrentTeams`. */
 	Constructors: Team[];
 }
+
+export type StandingWithTeam = Standing & { team?: Team };
 
 export interface ConstructorStanding {
 	position: string;
@@ -284,6 +287,30 @@ export async function getDriverStandings(
 		'DriverStandings'
 	]);
 	return standings;
+}
+
+/**
+ * Adds the team each driver races for now. The API lists a driver's teams in
+ * the order they joined, so after a mid-season move the first is the old one --
+ * and the last is wrong too for someone who stood in elsewhere and came back.
+ * The latest race settles it, and is only requested when somebody has moved.
+ */
+export async function withCurrentTeams(
+	standings: Standing[],
+	season: string | number,
+	options: RequestOptions = {}
+): Promise<StandingWithTeam[]> {
+	const moved = standings.some((standing) => standing.Constructors.length > 1);
+	// The team is a detail: if this fails, the standings are still worth showing.
+	const latest = moved
+		? await getRaceResults(season, 'last', options).catch(() => undefined)
+		: undefined;
+	const latestTeam = new Map(latest?.Results?.map((r) => [r.Driver.driverId, r.Constructor]));
+
+	return standings.map((standing) => ({
+		...standing,
+		team: latestTeam.get(standing.Driver.driverId) ?? standing.Constructors.at(-1)
+	}));
 }
 
 // Get constructor standings for a season
