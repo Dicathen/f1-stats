@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -14,7 +16,7 @@
 	--popover-foreground: #e0def4; /* Text */
 
 	--primary: #eb6f92; /* Love (rose pink) */
-	--primary-foreground: #e0def4; /* Text */
+	--primary-foreground: #191724; /* Base for contrast */
 
 	--secondary: #26233a; /* Overlay */
 	--secondary-foreground: #e0def4; /* Text */
@@ -69,8 +71,8 @@
 	--color-chart-3: var(--chart-3);
 	--color-chart-4: var(--chart-4);
 	--color-chart-5: var(--chart-5);
-	--font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-	--font-mono: 'JetBrains Mono', 'Courier New', monospace;
+	--font-sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
+	--font-mono: 'JetBrains Mono Variable', 'Courier New', monospace;
 }
 
 @layer base {

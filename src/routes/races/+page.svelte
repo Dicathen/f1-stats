@@ -52,7 +52,7 @@
 							: 'bg-secondary/50 hover:bg-secondary'}"
 					>
 						<p class="mb-1 text-2xl font-bold">{season}</p>
-						<p class="text-xs {isActive ? 'text-primary-foreground/70' : 'text-muted-foreground'}">
+						<p class="text-xs {isActive ? 'text-primary-foreground' : 'text-muted-foreground'}">
 							{season === data.currentSeason ? 'Current' : 'Historic'}
 						</p>
 					</a>

@@ -115,7 +115,7 @@
 					<div class="bg-secondary/30 relative h-12 rounded">
 						<!-- Whisker line -->
 						<div
-							class="bg-muted absolute top-1/2 h-0.5 -translate-y-1/2"
+							class="bg-muted-foreground absolute top-1/2 h-0.5 -translate-y-1/2"
 							style="left: {scale(stats.whiskerLow)}%; width: {scale(stats.whiskerHigh) -
 								scale(stats.whiskerLow)}%"
 						></div>
@@ -126,7 +126,7 @@
 							style="left: {scale(stats.q1)}%; width: {scale(stats.q3) -
 								scale(
 									stats.q1
-								)}%; background-color: color-mix(in srgb, {color} 40%, transparent); border-color: {color}"
+								)}%; background-color: color-mix(in srgb, {color} 40%, var(--card)); border-color: {color}"
 						></div>
 
 						<!-- Median line -->

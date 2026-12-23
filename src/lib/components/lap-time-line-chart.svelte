@@ -77,6 +77,9 @@
 	$effect(() => {
 		if (!canvas) return;
 
+		// Chart.js defaults to dark grey text, which is unreadable on this theme.
+		const textColor = getComputedStyle(canvas).getPropertyValue('--muted-foreground').trim();
+
 		const chart = new Chart(canvas, {
 			type: 'line',
 			data: {
@@ -96,15 +99,18 @@
 			options: {
 				responsive: true,
 				maintainAspectRatio: false,
+				color: textColor,
 				interaction: { mode: 'index', intersect: false },
 				scales: {
 					y: {
 						// Not `suggestedMax`, which can only extend the axis.
 						max: axisMax,
-						title: { display: true, text: 'Lap Time (s)' }
+						ticks: { color: textColor },
+						title: { display: true, text: 'Lap Time (s)', color: textColor }
 					},
 					x: {
-						title: { display: true, text: 'Lap' }
+						ticks: { color: textColor },
+						title: { display: true, text: 'Lap', color: textColor }
 					}
 				}
 			}

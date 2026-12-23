@@ -10,6 +10,12 @@
 		{ href: '/races', label: 'Races' },
 		{ href: '/about', label: 'About' }
 	];
+
+	/** Detail pages such as /drivers/norris belong to their section's link. */
+	function isActive(href: string) {
+		const { pathname } = page.url;
+		return pathname === href || (href !== '/' && pathname.startsWith(`${href}/`));
+	}
 </script>
 
 <div class="min-h-screen bg-background">
@@ -18,7 +24,7 @@
 			<div class="flex items-center justify-between">
 				<a href="/" class="flex items-center gap-2 text-2xl font-bold">
 					<div class="w-8 h-8 bg-primary rounded flex items-center justify-center">
-						<span class="text-primary-foreground font-mono">F1</span>
+						<span class="text-primary-foreground font-mono text-xl">F1</span>
 					</div>
 					<span class="text-foreground">Stats</span>
 				</a>
@@ -28,8 +34,8 @@
 						<li>
 							<a
 								href={link.href}
-								class="text-sm font-medium transition-colors hover:text-primary {page.url
-									.pathname === link.href
+								aria-current={isActive(link.href) ? 'page' : undefined}
+								class="text-sm font-medium transition-colors hover:text-primary {isActive(link.href)
 									? 'text-primary'
 									: 'text-muted-foreground'}"
 							>

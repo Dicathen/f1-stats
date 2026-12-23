@@ -22,7 +22,7 @@
 				and the
 				<a href="https://github.com/jolpica/jolpica-f1" target="_blank" rel="noopener noreferrer"
 					>jolpica f1 API</a
-				> to provide 2025 F1 stats.
+				> to provide F1 stats for the current season.
 			</p>
 
 			<p>
