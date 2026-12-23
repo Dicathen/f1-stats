@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
 	calculateDriverStats,
+	driversByConstructor,
+	getConstructorStandings,
 	getCurrentSeason,
 	getRaces,
 	isFinisher,
 	lapTimeToSeconds,
-	type Race
+	type Race,
+	type Standing
 } from './jolpica';
 
 /** A fetch that knows only the given seasons; any other year has no races. */
@@ -50,6 +53,39 @@ describe('request failures', () => {
 			name: 'ApiError',
 			isRateLimited: true
 		});
+	});
+});
+
+describe('getConstructorStandings', () => {
+	const respond = (StandingsLists: unknown[]) => async () =>
+		Response.json({ MRData: { StandingsTable: { StandingsLists } } });
+
+	it('returns the teams in the first standings list', async () => {
+		const teams = [{ position: '1', points: '736', Constructor: { name: 'Mercedes' } }];
+		const fetch = respond([{ ConstructorStandings: teams }]);
+		expect(await getConstructorStandings(2026, 'last', { fetch })).toEqual(teams);
+	});
+
+	it('is empty before the first race', async () => {
+		expect(await getConstructorStandings(2027, 'last', { fetch: respond([]) })).toEqual([]);
+	});
+});
+
+describe('driversByConstructor', () => {
+	it('keeps championship order and lists a driver under every team they raced for', () => {
+		const standing = (driverId: string, ...teams: string[]) =>
+			({
+				Driver: { driverId },
+				Constructors: teams.map((constructorId) => ({ constructorId }))
+			}) as Standing;
+		const teams = driversByConstructor([
+			standing('max_verstappen', 'red_bull'),
+			standing('lawson', 'rb', 'red_bull'),
+			standing('arvid_lindblad', 'rb')
+		]);
+		const ids = (team: string) => teams.get(team)?.map((driver) => driver.driverId);
+		expect(ids('red_bull')).toEqual(['max_verstappen', 'lawson']);
+		expect(ids('rb')).toEqual(['lawson', 'arvid_lindblad']);
 	});
 });
 

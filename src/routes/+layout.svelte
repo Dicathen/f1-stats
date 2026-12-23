@@ -7,6 +7,7 @@
 	const navLinks = [
 		{ href: '/', label: 'Home' },
 		{ href: '/drivers', label: 'Drivers' },
+		{ href: '/constructors', label: 'Constructors' },
 		{ href: '/races', label: 'Races' },
 		{ href: '/about', label: 'About' }
 	];
@@ -21,7 +22,7 @@
 <div class="min-h-screen bg-background">
 	<header class="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-50">
 		<nav class="container mx-auto px-4 py-4">
-			<div class="flex items-center justify-between">
+			<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 				<a href="/" class="flex items-center gap-2 text-2xl font-bold">
 					<div class="w-8 h-8 bg-primary rounded flex items-center justify-center">
 						<span class="text-primary-foreground font-mono text-xl">F1</span>
@@ -29,7 +30,7 @@
 					<span class="text-foreground">Stats</span>
 				</a>
 
-				<ul class="flex items-center gap-6">
+				<ul class="flex items-center gap-4 sm:gap-6">
 					{#each navLinks as link (link.href)}
 						<li>
 							<a

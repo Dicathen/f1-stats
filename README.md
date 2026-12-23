@@ -6,7 +6,7 @@ The reasoning to not include total historical data is to respect the [jolpica-f1
 
 ## Features
 
-- Current driver's championship standing
+- Current drivers' and constructors' championship standings
 - Race information with standings and finish times.
 - Boxplot of podium finishers' lap times, with pit and safety-car laps split out as outliers.
 - Driver's list with individual pages with current year stats.
@@ -20,5 +20,4 @@ text and other attributions.
 
 ## Todo
 
-- Implement constructor's championship
 - Pace differential between top 5 drivers
